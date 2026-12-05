@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>空の音</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: #2c2450;
+    color: #3d3468;
+    overflow: hidden;
+  }
+  #app {
+    max-width: 560px;
+    margin: 0 auto;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 0 40px rgba(20, 12, 60, .45);
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* ---------- 空 ---------- */
+  #sky {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: background 1.2s ease;
+  }
+  #sky.night {
+    background:
+      radial-gradient(120% 60% at 50% 108%, rgba(214, 196, 240, .55), rgba(214,196,240,0) 60%),
+      radial-gradient(90% 45% at 85% -5%, rgba(140, 120, 210, .5), rgba(140,120,210,0) 65%),
+      linear-gradient(180deg, #241d4e 0%, #3a2f6e 38%, #5b4b96 72%, #8a76bd 100%);
+  }
+  #sky.morning {
+    background:
+      radial-gradient(120% 55% at 50% 110%, rgba(255, 248, 230, .95), rgba(255,248,230,0) 62%),
+      radial-gradient(85% 45% at 12% -5%, rgba(255, 242, 205, .85), rgba(255,242,205,0) 68%),
+      linear-gradient(180deg, #b9ddf6 0%, #d6ecfb 38%, #e9f2fd 72%, #fdf3e3 100%);
+  }
+  #decor { position: absolute; inset: 0; pointer-events: none; }
+  #decor .dot {
+    position: absolute; border-radius: 50%;
+    background: #fff;
+    animation: twinkle 3.4s ease-in-out infinite;
+  }
+  #decor .blob {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0));
+    filter: blur(2px);
+  }
+  @keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: .95; } }
+
+  /* オーロラ */
+  #aurora {
+    position: absolute; left: -10%; right: -10%; top: -6%; height: 46%;
+    pointer-events: none; opacity: 0; transition: opacity 1.4s ease;
+    background:
+      repeating-linear-gradient(93deg,
+        rgba(150,255,205,0) 0 26px, rgba(150,255,205,.20) 40px,
+        rgba(190,170,255,.26) 62px, rgba(150,255,205,0) 92px);
+    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 96%);
+            mask-image: linear-gradient(180deg, #000 30%, transparent 96%);
+    filter: blur(7px);
+    animation: auroraSway 9s ease-in-out infinite alternate;
+    transform-origin: 50% 0;
+  }
+  #sky.night.effect-on #aurora { opacity: 1; }
+  @keyframes auroraSway {
+    from { transform: skewX(-4deg) translateX(-1.5%); }
+    to   { transform: skewX(5deg)  translateX(1.5%); }
+  }
+
+  /* 雨 */
+  #rain {
+    position: absolute; inset: -12% 0;
+    pointer-events: none; opacity: 0; transition: opacity 1s ease;
+    background-image: repeating-linear-gradient(100deg,
+      transparent 0 17px, rgba(240,248,255,.55) 17px 18.5px, transparent 18.5px 34px);
+    background-size: 90px 130px;
+  }
+  #sky.morning.effect-on #rain { opacity: .8; animation: rainFall .55s linear infinite; }
+  @keyframes rainFall { from { background-position: 0 -130px; } to { background-position: -23px 0; } }
+
+  /* 置いた物 */
+  .placed {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: none; border: none; padding: 0; margin: 0;
+    cursor: pointer;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,.45)) drop-shadow(0 4px 8px rgba(40,30,90,.25));
+    animation: floaty 5s ease-in-out infinite;
+    transition: filter .25s ease;
+  }
+  .placed svg { display: block; width: 100%; height: 100%; }
+  .placed.hit { filter: drop-shadow(0 0 20px rgba(255,244,200,.95)) drop-shadow(0 4px 8px rgba(40,30,90,.25)); }
+  .placed.born { animation: born .45s cubic-bezier(.2,1.6,.4,1), floaty 5s ease-in-out .45s infinite; }
+  @keyframes floaty { 0%,100% { margin-top: 0; } 50% { margin-top: -7px; } }
+  @keyframes born { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+  /* 上部バー */
+  #topbar {
+    position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    pointer-events: none; z-index: 5;
+  }
+  #title {
+    font-size: 14px; letter-spacing: .35em; font-weight: 700;
+    padding: 7px 14px 7px 17px; border-radius: 999px;
+    background: rgba(255,255,255,.35); backdrop-filter: blur(6px);
+    color: #4a3f7d;
+  }
+  #sky.night #title { color: #e6defc; background: rgba(60,48,120,.35); }
+  #sceneToggle {
+    pointer-events: auto;
+    display: flex; border-radius: 999px; overflow: hidden;
+    background: rgba(255,255,255,.4); backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.5);
+  }
+  #sceneToggle button {
+    border: none; background: transparent; cursor: pointer;
+    font: inherit; font-size: 13px; font-weight: 700;
+    padding: 8px 16px; color: #6a5fa0; transition: all .3s;
+  }
+  #sceneToggle button.active { background: rgba(255,255,255,.9); color: #463a7d; }
+  #sky.night #sceneToggle { background: rgba(60,48,120,.4); border-color: rgba(200,185,255,.35); }
+  #sky.night #sceneToggle button { color: #bdb0e8; }
+  #sky.night #sceneToggle button.active { background: rgba(230,222,252,.92); color: #3a2f6e; }
+
+  #hint {
+    position: absolute; left: 0; right: 0; bottom: 10px; text-align: center;
+    font-size: 11.5px; letter-spacing: .12em; pointer-events: none; z-index: 4;
+    color: rgba(74,63,125,.75); text-shadow: 0 1px 6px rgba(255,255,255,.7);
+    transition: opacity 1s;
+  }
+  #sky.night #hint { color: rgba(230,222,252,.8); text-shadow: 0 1px 6px rgba(30,20,80,.6); }
+
+  /* ---------- トレイ ---------- */
+  #tray {
+    flex: 0 0 auto;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    transition: background 1.2s ease;
+  }
+  #app.night #tray { background: linear-gradient(180deg, #8a76bd, #6d5aa8); }
+  #app.morning #tray { background: linear-gradient(180deg, #fdf3e3, #e8f0fc); }
+  .tray-card {
+    background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.65);
+    border-radius: 22px;
+    padding: 10px 10px 8px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(50,38,110,.18);
+  }
+  #app.night .tray-card { background: rgba(240,234,255,.42); }
+  /* 音量パネル（選択中のアイコンの再タップで出る。開いたままタップで対象切替） */
+  #volPanel {
+    position: relative;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.82); border-radius: 16px;
+    padding: 8px 12px; margin-bottom: 9px;
+    box-shadow: 0 3px 10px rgba(90,70,170,.15);
+  }
+  /* パネル上辺中央の▼（閉じる場所の印。タップで閉じる）
+     半分はパネルの外に張り出させ、濃い紫＋白フチ＋大きめで必ず目に入る形にする */
+  #volTriTop {
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+    z-index: 6;
+    width: 54px; height: 28px; padding: 0;
+    border: 2px solid #fff; border-radius: 999px;
+    background: #7c63c7; color: #fff;
+    font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(60,40,140,.45);
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #volPanel[hidden] { display: none; }
+  #volArt svg { width: 34px; height: 34px; display: block; }
+  #volMeta { flex: 1 1 auto; min-width: 0; }
+  #volLabel { font-size: 11.5px; font-weight: 700; color: #554a8c; letter-spacing: .06em; margin-bottom: 2px; }
+  #volSlider { width: 100%; accent-color: #9a82dd; height: 26px; margin: 0; cursor: pointer; }
+  #volVal { font-size: 12.5px; font-weight: 700; color: #554a8c; min-width: 40px; text-align: right; }
+  #volMute { border: none; background: none; cursor: pointer; padding: 6px; color: #7c63c7; display: flex; align-items: center; -webkit-tap-highlight-color: transparent; }
+  #volMute svg { width: 21px; height: 21px; display: block; }
+  #volMute .ic-off { display: none; }
+  #volMute[aria-pressed="true"] { color: #b0567a; }
+  #volMute[aria-pressed="true"] .ic-on { display: none; }
+  #volMute[aria-pressed="true"] .ic-off { display: block; }
+  #volPanel.is-muted #volSlider { opacity: .45; }
+  .placed, .item-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-user-drag: none; }
+  .placed svg, .item-btn svg { -webkit-user-drag: none; pointer-events: none; }
+  #items {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+  }
+  .item-btn {
+    border: 2px solid transparent; border-radius: 16px;
+    background: rgba(255,255,255,.65);
+    padding: 6px 2px 4px; cursor: pointer; font: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    transition: all .2s;
+  }
+  .item-btn svg { width: 34px; height: 34px; display: block; }
+  .item-btn span { font-size: 10.5px; font-weight: 700; color: #554a8c; letter-spacing: .05em; }
+  .item-btn.selected {
+    border-color: #a58fe0; background: #fff;
+    box-shadow: 0 0 0 3px rgba(165,143,224,.3), 0 4px 12px rgba(90,70,170,.25);
+    transform: translateY(-2px);
+  }
+  #controls {
+    display: flex; align-items: center; gap: 8px; margin-top: 9px;
+  }
+  #playBtn {
+    flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%;
+    border: none; cursor: pointer;
+    background: linear-gradient(145deg, #b7a3ec, #8f76d6);
+    color: #fff; display: grid; place-items: center;
+    box-shadow: 0 5px 14px rgba(100,78,190,.4);
+    transition: transform .15s;
+  }
+  #playBtn:active { transform: scale(.93); }
+  #playBtn svg { width: 20px; height: 20px; }
+  #effectWrap {
+    flex: 1 1 auto; display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; color: #554a8c; letter-spacing: .08em;
+    min-width: 0;
+  }
+  .switch {
+    flex: 0 0 auto; width: 52px; height: 30px; border-radius: 999px;
+    border: none; cursor: pointer; position: relative;
+    background: rgba(140,125,195,.45); transition: background .3s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(60,45,130,.35);
+    transition: left .3s cubic-bezier(.3,1.4,.5,1);
+  }
+  .switch[aria-checked="true"] { background: #9a82dd; }
+  .switch[aria-checked="true"]::after { left: 25px; }
+  .small-btn {
+    flex: 0 0 auto; border: none; cursor: pointer; font: inherit;
+    background: rgba(255,255,255,.7); border-radius: 14px;
+    padding: 6px 9px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    color: #554a8c; transition: background .2s, transform .15s;
+  }
+  .small-btn:active { transform: scale(.94); }
+  .small-btn svg { width: 19px; height: 19px; }
+  .small-btn span { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; }
+
+  /* 棚（コレクション） */
+  #shelf {
+    position: absolute; inset: 0; z-index: 20;
+    background: rgba(38,30,80,.45); backdrop-filter: blur(3px);
+    display: none; align-items: flex-end;
+  }
+  #shelf.open { display: flex; }
+  #shelfCard {
+    width: 100%; max-height: 68%; overflow-y: auto;
+    background: linear-gradient(180deg, #f4effd, #e9e1fa);
+    border-radius: 26px 26px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetUp .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #shelfCard h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .2em; color: #463a7d; }
+  #shelfCard p { margin: 0 0 14px; font-size: 12px; color: #7a6fb0; }
+  #shelfTabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  #shelfTabs button {
+    flex: 1; border: none; cursor: pointer; font: inherit; font-weight: 700;
+    font-size: 13px; letter-spacing: .1em; padding: 9px 0; border-radius: 999px;
+    background: rgba(255,255,255,.55); color: #7a6fb0; transition: all .2s;
+  }
+  #shelfTabs button.active { background: #9a82dd; color: #fff; box-shadow: 0 3px 10px rgba(120,95,200,.35); }
+  #addBtn[hidden] { display: none; }
+  .sky-row {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    border: none; cursor: pointer; font: inherit; text-align: left;
+    background: rgba(255,255,255,.75); border-radius: 16px;
+    padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(90,70,170,.12);
+  }
+  .sky-row .thumb {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .sky-row .thumb.night { background: linear-gradient(160deg, #3a2f6e, #8a76bd); }
+  .sky-row .thumb.morning { background: linear-gradient(160deg, #b9ddf6, #fdf3e3); }
+  .sky-row .meta { flex: 1 1 auto; min-width: 0; }
+  .sky-row .name { font-weight: 700; font-size: 14.5px; color: #463a7d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sky-row .sub { font-size: 11.5px; color: #8a7fc0; margin-top: 2px; }
+  .sky-row .del {
+    flex: 0 0 auto; border: none; background: none; cursor: pointer;
+    font-size: 17px; color: #b3a6dd; padding: 6px;
+  }
+  #shelfClose {
+    width: 100%; margin-top: 6px; border: none; cursor: pointer; font: inherit;
+    background: rgba(154,130,221,.18); color: #554a8c; font-weight: 700;
+    border-radius: 14px; padding: 12px; letter-spacing: .2em;
+  }
+  /* 通知・リンク表示シート（保存/共有が自動でできなかった時の受け皿） */
+  #sheet {
+    position: absolute; inset: 0; z-index: 25;
+    background: rgba(38,30,80,.45); backdrop-filter: blur(3px);
+    display: none; align-items: flex-end;
+  }
+  #sheet.open { display: flex; }
+  #sheetCard {
+    width: 100%;
+    background: linear-gradient(180deg, #f4effd, #e9e1fa);
+    border-radius: 26px 26px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetUp .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  #sheetCard h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .12em; color: #463a7d; }
+  #sheetCard p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.7; color: #7a6fb0; }
+  #sheetText {
+    width: 100%; font: inherit; font-size: 12.5px; color: #463a7d;
+    background: rgba(255,255,255,.9); border: 1.5px solid #c9bcf0;
+    border-radius: 12px; padding: 10px 12px; margin: 0 0 12px;
+    word-break: break-all; resize: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  #sheetText[hidden] { display: none; }
+  .sheet-btns { display: flex; gap: 8px; }
+  .sheet-btns button {
+    flex: 1; border: none; cursor: pointer; font: inherit; font-weight: 700;
+    border-radius: 14px; padding: 12px; letter-spacing: .12em;
+  }
+  #sheetCopy { background: #9a82dd; color: #fff; }
+  #sheetCopy[hidden] { display: none; }
+  #sheetCloseBtn { background: rgba(154,130,221,.18); color: #554a8c; }
+  /* 名前入力シート（ページ内の入力欄。promptは使わない） */
+  #nameSheet {
+    position: absolute; inset: 0; z-index: 26;
+    background: rgba(38,30,80,.45); backdrop-filter: blur(3px);
+    display: none; align-items: flex-end;
+  }
+  #nameSheet.open { display: flex; }
+  #nameCard {
+    width: 100%;
+    background: linear-gradient(180deg, #f4effd, #e9e1fa);
+    border-radius: 26px 26px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetUp .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  #nameCard h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: .12em; color: #463a7d; }
+  #nameCard p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.7; color: #7a6fb0; }
+  #nameInput {
+    width: 100%; font: inherit; font-size: 16px; color: #463a7d;
+    background: rgba(255,255,255,.95); border: 1.5px solid #c9bcf0;
+    border-radius: 12px; padding: 12px; margin: 0 0 12px;
+    -webkit-user-select: text; user-select: text;
+    -webkit-touch-callout: default;
+  }
+  #nameOk { background: #9a82dd; color: #fff; }
+  #nameCancel { background: rgba(154,130,221,.18); color: #554a8c; }
+  /* 棚の「貼って開く」欄 */
+  #pasteWrap {
+    background: rgba(255,255,255,.55); border-radius: 16px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  #pasteWrap label { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; color: #554a8c; margin-bottom: 8px; }
+  .paste-row { display: flex; gap: 8px; }
+  #pasteInput {
+    flex: 1; min-width: 0; font: inherit; font-size: 16px; color: #463a7d;
+    background: rgba(255,255,255,.95); border: 1.5px solid #c9bcf0;
+    border-radius: 12px; padding: 10px 12px;
+    -webkit-user-select: text; user-select: text;
+    -webkit-touch-callout: default;
+  }
+  #pasteBtn {
+    flex: 0 0 auto; border: none; cursor: pointer; font: inherit; font-weight: 700;
+    background: #9a82dd; color: #fff; border-radius: 12px; padding: 10px 18px; letter-spacing: .12em;
+  }
+  #pasteMsg { margin: 8px 0 0; font-size: 12px; color: #c0507e; }
+  #pasteMsg:empty { display: none; }
+  #toast {
+    position: absolute; left: 50%; bottom: 150px; transform: translate(-50%, 12px);
+    background: rgba(58,47,110,.92); color: #f0eaff;
+    font-size: 13px; font-weight: 700; letter-spacing: .08em;
+    padding: 10px 20px; border-radius: 999px; z-index: 30;
+    opacity: 0; pointer-events: none; transition: all .35s;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 380px) {
+    .item-btn svg { width: 29px; height: 29px; }
+    #effectWrap { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="night">
+  <div id="sky" class="night">
+    <div id="decor"></div>
+    <div id="aurora"></div>
+    <div id="rain"></div>
+    <div id="placedLayer"></div>
+    <div id="topbar">
+      <div id="title">空の音</div>
+      <div id="sceneToggle" role="tablist" aria-label="シーン切替">
+        <button id="btnMorning" type="button">朝</button>
+        <button id="btnNight" type="button">夜</button>
+      </div>
+    </div>
+    <div id="hint">選んで空をタップ　・　選んだ物をもう一度タップで音量</div>
+  </div>
+
+  <div id="tray">
+    <div class="tray-card">
+      <div id="volPanel" hidden>
+        <button id="volTriTop" type="button" aria-label="音量パネルを閉じる">▼</button>
+        <div id="volArt"></div>
+        <div id="volMeta">
+          <div id="volLabel">音量</div>
+          <input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="音量">
+        </div>
+        <div id="volVal">100%</div>
+        <button id="volMute" type="button" aria-label="ミュート" aria-pressed="false">
+          <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+          <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+        </button>
+      </div>
+      <div id="items"></div>
+      <div id="controls">
+        <button id="playBtn" type="button" aria-label="再生"></button>
+        <div id="effectWrap">
+          <span id="effectLabel">オーロラ</span>
+          <button id="effectSwitch" class="switch" type="button" role="switch" aria-checked="false" aria-label="演出スイッチ"></button>
+        </div>
+        <button id="saveBtn" class="small-btn" type="button" aria-label="保存">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+          <span>保存</span>
+        </button>
+        <button id="shareBtn" class="small-btn" type="button" aria-label="共有">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span>共有</span>
+        </button>
+        <button id="addBtn" class="small-btn" type="button" aria-label="もらった空を本棚に追加" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>追加</span>
+        </button>
+        <button id="shelfBtn" class="small-btn" type="button" aria-label="空の棚">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+          <span>棚</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shelf">
+    <div id="shelfCard">
+      <h2>空の棚</h2>
+      <p>自分の空ともらった空はタブで分かれてるよ。タップで開くよ。</p>
+      <div id="pasteWrap">
+        <label for="pasteInput">もらったリンク・コードで開く</label>
+        <div class="paste-row">
+          <input id="pasteInput" type="text" placeholder="リンクかコードを貼ってね" autocomplete="off">
+          <button id="pasteBtn" type="button">開く</button>
+        </div>
+        <p id="pasteMsg"></p>
+      </div>
+      <div id="shelfTabs" role="tablist" aria-label="棚のタブ">
+        <button id="tabMine" type="button" class="active">自分の空</button>
+        <button id="tabGot" type="button">もらった空</button>
+      </div>
+      <div id="shelfList"></div>
+      <button id="shelfClose" type="button">とじる</button>
+    </div>
+  </div>
+  <div id="sheet">
+    <div id="sheetCard">
+      <h2 id="sheetTitle"></h2>
+      <p id="sheetMsg"></p>
+      <textarea id="sheetText" rows="3" readonly hidden aria-label="共有リンク"></textarea>
+      <div class="sheet-btns">
+        <button id="sheetCopy" type="button" hidden>リンクをコピー</button>
+        <button id="sheetCloseBtn" type="button">とじる</button>
+      </div>
+    </div>
+  </div>
+  <div id="nameSheet">
+    <div id="nameCard">
+      <h2 id="nameTitle"></h2>
+      <p id="nameMsg"></p>
+      <input id="nameInput" type="text" maxlength="40" autocomplete="off" aria-label="空の名前">
+      <div class="sheet-btns">
+        <button id="nameOk" type="button"></button>
+        <button id="nameCancel" type="button">やめる</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= SVG素材 ================= */
+const S = (inner) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const ART = {
+  sun: S(`
+    <g stroke="#e8a94e" stroke-width="4" stroke-linecap="round">
+      <path d="M50 4v9M50 87v9M4 50h9M87 50h9M17 17l6.5 6.5M76.5 76.5 83 83M83 17l-6.5 6.5M23.5 76.5 17 83"/>
+    </g>
+    <circle cx="50" cy="50" r="30" fill="#ffe9a8" stroke="#d99a45" stroke-width="3"/>
+    <circle cx="41" cy="47" r="3" fill="#7a5a2e"/><circle cx="59" cy="47" r="3" fill="#7a5a2e"/>
+    <path d="M43 56q7 6 14 0" fill="none" stroke="#7a5a2e" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="34" cy="55" rx="5.5" ry="3.6" fill="#ffb59d" opacity=".75"/>
+    <ellipse cx="66" cy="55" rx="5.5" ry="3.6" fill="#ffb59d" opacity=".75"/>`),
+  cloudMorning: S(`
+    <path d="M28 74h44a15 15 0 0 0 2-29.9A24 24 0 0 0 28.6 38 17 17 0 0 0 28 74z"
+      fill="#ffffff" stroke="#a9b6dd" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M36 62q6 4 12 0M56 66q5 3 10 0" fill="none" stroke="#ccd6f2" stroke-width="3.4" stroke-linecap="round"/>`),
+  cloudNight: S(`
+    <path d="M28 74h44a15 15 0 0 0 2-29.9A24 24 0 0 0 28.6 38 17 17 0 0 0 28 74z"
+      fill="#cfc2ee" stroke="#8a76bd" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M36 62q6 4 12 0M56 66q5 3 10 0" fill="none" stroke="#a894d8" stroke-width="3.4" stroke-linecap="round"/>`),
+  bird: S(`
+    <path d="M14 58 30 50l-3 12z" fill="#9db8e8" stroke="#6d84b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M28 66q-4-24 18-32 16-6 26 6 8 10 2 20-7 12-24 12-16 0-22-6z"
+      fill="#cfe0f7" stroke="#6d84b8" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M40 52q12-14 26-8-6 14-20 16-8 1-6-8z" fill="#a9c2ec" stroke="#6d84b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M74 44l13 4-12 6z" fill="#f4b860" stroke="#d99a45" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="66" cy="44" r="3.2" fill="#3d3468"/>
+    <ellipse cx="60" cy="53" rx="5" ry="3.2" fill="#ffb8cc" opacity=".8"/>
+    <path d="M46 72v7M56 72v7" stroke="#d99a45" stroke-width="2.8" stroke-linecap="round"/>`),
+  rainbow: S(`
+    <g fill="none" stroke-linecap="round">
+      <path d="M8 82a42 42 0 0 1 84 0" stroke="#f6a8b8" stroke-width="9"/>
+      <path d="M17 82a33 33 0 0 1 66 0" stroke="#f9cf9a" stroke-width="9"/>
+      <path d="M26 82a24 24 0 0 1 48 0" stroke="#fdf0b3" stroke-width="9"/>
+      <path d="M35 82a15 15 0 0 1 30 0" stroke="#b5e3c8" stroke-width="9"/>
+      <path d="M44 82a6 6 0 0 1 12 0" stroke="#a9cdf0" stroke-width="9"/>
+    </g>
+    <ellipse cx="12" cy="84" rx="13" ry="8" fill="#fff" stroke="#c3cdea" stroke-width="2.6"/>
+    <ellipse cx="88" cy="84" rx="13" ry="8" fill="#fff" stroke="#c3cdea" stroke-width="2.6"/>`),
+  balloon: S(`
+    <path d="M50 66q-6 10 2 16t-2 14" fill="none" stroke="#8a76bd" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M45 62h10l-5 8z" fill="#c9a8e8" stroke="#8a76bd" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="34" rx="27" ry="30" fill="#f3c6dd" stroke="#b07fa8" stroke-width="3"/>
+    <ellipse cx="39" cy="22" rx="8" ry="12" fill="#fff" opacity=".55" transform="rotate(-18 39 22)"/>
+    <path d="M68 44l1.8 4.2L74 50l-4.2 1.8L68 56l-1.8-4.2L62 50l4.2-1.8z" fill="#fff" opacity=".9"/>`),
+  bubble: S(`
+    <circle cx="50" cy="50" r="36" fill="rgba(190,225,250,.28)" stroke="#9fc4e8" stroke-width="3"/>
+    <path d="M24 38a30 30 0 0 1 14-16" fill="none" stroke="#f6c6dd" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+    <path d="M76 64a30 30 0 0 1-14 15" fill="none" stroke="#b5e3c8" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <ellipse cx="37" cy="34" rx="7" ry="10" fill="#fff" opacity=".8" transform="rotate(-24 37 34)"/>
+    <circle cx="66" cy="66" r="3.4" fill="#fff" opacity=".85"/>`),
+  moon: S(`
+    <path d="M70 8a40 40 0 1 0 22 58A32 32 0 0 1 70 8z"
+      fill="#f1eaff" stroke="#9a82dd" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M40 46q5 5 11 1" fill="none" stroke="#6d5aa8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M38 60q6 5 12 1" fill="none" stroke="#6d5aa8" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="36" cy="55" rx="6" ry="4" fill="#f3b8d4" opacity=".8"/>
+    <path d="M82 18l1.6 4 4 1.6-4 1.6L82 29l-1.6-3.8-4-1.6 4-1.6z" fill="#ffe9a8"/>`),
+  star: S(`
+    <path d="M50 6l12.5 27.5L92 37 70 57l6.5 29.5L50 71 23.5 86.5 30 57 8 37l29.5-3.5z"
+      fill="#e6defc" stroke="#9a82dd" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="43" cy="48" r="3" fill="#554a8c"/><circle cx="57" cy="48" r="3" fill="#554a8c"/>
+    <path d="M45 57q5 4 10 0" fill="none" stroke="#554a8c" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="36" cy="56" rx="5" ry="3.2" fill="#f3b8d4" opacity=".85"/>
+    <ellipse cx="64" cy="56" rx="5" ry="3.2" fill="#f3b8d4" opacity=".85"/>`),
+  shooting: S(`
+    <g fill="none" stroke-linecap="round">
+      <path d="M8 16q34 2 58 34" stroke="#a9cdf0" stroke-width="7" opacity=".55"/>
+      <path d="M14 30q28 2 48 26" stroke="#cdbcf2" stroke-width="5" opacity=".7"/>
+      <path d="M6 34q24 0 42 18" stroke="#f3c6dd" stroke-width="4" opacity=".7"/>
+    </g>
+    <path d="M72 46l6.5 14 15 2-11 10.5 3 15L72 80l-13.5 7.5 3-15L50.5 62l15-2z"
+      fill="#f1eaff" stroke="#9a82dd" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="68" cy="66" r="2.4" fill="#554a8c"/><circle cx="77" cy="66" r="2.4" fill="#554a8c"/>
+    <path d="M68 73q4.5 3.5 9 0" fill="none" stroke="#554a8c" stroke-width="2.4" stroke-linecap="round"/>`),
+  ufo: S(`
+    <path d="M50 8v10" stroke="#9a82dd" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="50" cy="7" r="4.5" fill="#b5e3c8" stroke="#7fae94" stroke-width="2.4"/>
+    <path d="M26 46a24 24 0 0 1 48 0z" fill="#d9f0f7" stroke="#8a76bd" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="34" rx="9" ry="6" fill="#fff" opacity=".75"/>
+    <ellipse cx="50" cy="56" rx="44" ry="15" fill="#cfc2ee" stroke="#8a76bd" stroke-width="3"/>
+    <path d="M32 68q18 12 36 0-4 10-18 10t-18-10z" fill="#b3a0e0" stroke="#8a76bd" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="24" cy="56" r="4" fill="#ffe9a8"/><circle cx="41" cy="61" r="4" fill="#b5e3c8"/>
+    <circle cx="59" cy="61" r="4" fill="#f3c6dd"/><circle cx="76" cy="56" r="4" fill="#a9cdf0"/>`),
+  planet: S(`
+    <ellipse cx="50" cy="54" rx="46" ry="13" fill="none" stroke="#c9a8e8" stroke-width="6" transform="rotate(-14 50 54)"/>
+    <circle cx="50" cy="48" r="28" fill="#d9c8f2" stroke="#8a76bd" stroke-width="3"/>
+    <circle cx="40" cy="38" r="6" fill="#c2aee6"/><circle cx="60" cy="56" r="7.5" fill="#c2aee6"/>
+    <circle cx="62" cy="34" r="4" fill="#c2aee6"/>
+    <path d="M8.5 62a46 13 0 0 0 83-11" fill="none" stroke="#e0cbf5" stroke-width="6" stroke-linecap="round" transform="rotate(-14 50 54)"/>
+    <circle cx="44" cy="47" r="2.8" fill="#554a8c"/><circle cx="57" cy="47" r="2.8" fill="#554a8c"/>
+    <path d="M45 55q5.5 4 11 0" fill="none" stroke="#554a8c" stroke-width="2.6" stroke-linecap="round"/>`)
+};
+
+/* ================= 物の定義 ================= */
+const ITEMS = {
+  morning: [
+    { type: "sun",          label: "太陽",       size: 84 },
+    { type: "cloudMorning", label: "雲",         size: 96 },
+    { type: "bird",         label: "鳥",         size: 66 },
+    { type: "rainbow",      label: "虹",         size: 104 },
+    { type: "balloon",      label: "風船",       size: 66 },
+    { type: "bubble",       label: "シャボン玉", size: 60 }
+  ],
+  night: [
+    { type: "moon",       label: "月",     size: 84 },
+    { type: "star",       label: "星",     size: 62 },
+    { type: "shooting",   label: "流れ星", size: 96 },
+    { type: "ufo",        label: "UFO",    size: 92 },
+    { type: "planet",     label: "惑星",   size: 92 },
+    { type: "cloudNight", label: "雲",     size: 96 }
+  ]
+};
+const SIZE = {};
+for (const list of Object.values(ITEMS)) for (const it of list) SIZE[it.type] = it.size;
+
+/* ================= 音パターン（32ステップのループ） =================
+   n: MIDIノート配列 / d: 長さ(ステップ) / w: 波形 / g: 音量 / k: 種類 */
+const ev = (s, n, d, w, g, k) => ({ s, n: Array.isArray(n) ? n : [n], d, w, g, k: k || "note" });
+const PATTERNS = {
+  /* 朝：C - Am - F - G（音数は控えめに、穏やかに） */
+  sun: [
+    ev(0, [48,52,55], 8, "triangle", .12, "pad"), ev(8, [45,52,57], 8, "triangle", .12, "pad"),
+    ev(16, [53,57,60], 8, "triangle", .12, "pad"), ev(24, [43,50,55], 8, "triangle", .12, "pad")
+  ],
+  cloudMorning: [
+    ev(0,64,3,"sine",.09), ev(4,67,3,"sine",.09), ev(8,60,3,"sine",.09), ev(12,64,3,"sine",.085),
+    ev(16,69,3,"sine",.09), ev(20,72,3,"sine",.085), ev(24,67,3,"sine",.09), ev(28,71,3,"sine",.085)
+  ],
+  bird: [
+    ev(3,77,2,"sine",.08,"chirp"), ev(11,79,2,"sine",.075,"chirp"), ev(19,76,2,"sine",.08,"chirp"),
+    ev(26,81,2,"sine",.07,"chirp"), ev(30,77,2,"sine",.07,"chirp")
+  ],
+  rainbow: [
+    ev(4, 60, 6, "sine", .11, "glissUp"), ev(20, 65, 6, "sine", .11, "glissUp")
+  ],
+  balloon: [
+    ev(0,36,3,"triangle",.16), ev(4,43,2,"triangle",.08), ev(8,33,3,"triangle",.16),
+    ev(16,41,3,"triangle",.15), ev(20,48,2,"triangle",.08), ev(24,43,3,"triangle",.15)
+  ],
+  bubble: [
+    ev(3,88,1,"sine",.07,"pop"), ev(11,91,1,"sine",.065,"pop"),
+    ev(19,86,1,"sine",.07,"pop"), ev(27,89,1,"sine",.065,"pop")
+  ],
+  /* 夜：Dm - B♭ - F - C */
+  moon: [
+    ev(0, [50,53,57], 8, "sine", .16, "pad"), ev(8, [46,50,53], 8, "sine", .16, "pad"),
+    ev(16, [53,57,60], 8, "sine", .15, "pad"), ev(24, [48,52,55], 8, "sine", .15, "pad")
+  ],
+  star: [
+    ev(2,81,3,"sine",.09), ev(9,77,3,"sine",.09), ev(14,84,3,"sine",.08),
+    ev(19,79,3,"sine",.09), ev(26,76,3,"sine",.09), ev(30,81,3,"sine",.08)
+  ],
+  shooting: [
+    ev(12, 88, 7, "sine", .11, "glissDown"), ev(28, 84, 4, "sine", .07, "glissDown")
+  ],
+  ufo: [
+    ev(0,62,8,"sine",.075,"ufo"), ev(8,58,8,"sine",.075,"ufo"),
+    ev(16,65,8,"sine",.07,"ufo"), ev(24,60,8,"sine",.07,"ufo")
+  ],
+  planet: [
+    ev(0,38,6,"triangle",.20), ev(8,34,6,"triangle",.20),
+    ev(16,41,6,"triangle",.19), ev(24,36,6,"triangle",.19),
+    ev(4,45,3,"triangle",.09), ev(20,48,3,"triangle",.09)
+  ],
+  cloudNight: [
+    ev(0,57,4,"sine",.085), ev(4,60,4,"sine",.08), ev(8,58,4,"sine",.085), ev(12,62,4,"sine",.08),
+    ev(16,65,4,"sine",.08), ev(20,60,4,"sine",.08), ev(24,64,4,"sine",.08), ev(28,60,4,"sine",.075)
+  ]
+};
+const STEPS = 32;
+const STEP_DUR = { morning: 0.33, night: 0.42 };
+/* 雨の間はテンポも少し落ち着く */
+function curStepDur() {
+  const base = STEP_DUR[state.scene];
+  return (state.scene === "morning" && state.effect.morning) ? base * 1.18 : base;
+}
+
+/* ================= 状態 ================= */
+const jitter = () => (Math.random() * 4 - 2);
+const state = {
+  scene: (new Date().getHours() >= 5 && new Date().getHours() < 17) ? "morning" : "night",
+  selected: null,
+  volumes: {}, /* 種類ごとの音量（0〜100、未設定は100） */
+  effect: { morning: false, night: false },
+  placed: {
+    morning: [
+      { type: "sun", x: 24 + jitter(), y: 24 + jitter() },
+      { type: "cloudMorning", x: 68 + jitter(), y: 20 + jitter() },
+      { type: "bird", x: 38 + jitter(), y: 46 + jitter() },
+      { type: "rainbow", x: 66 + jitter(), y: 58 + jitter() }
+    ],
+    night: [
+      { type: "moon", x: 74 + jitter(), y: 24 + jitter() },
+      { type: "star", x: 30 + jitter(), y: 34 + jitter() },
+      { type: "shooting", x: 38 + jitter(), y: 18 + jitter() },
+      { type: "planet", x: 26 + jitter(), y: 64 + jitter() }
+    ]
+  }
+};
+let uid = 1;
+for (const list of Object.values(state.placed)) for (const p of list) p.id = uid++;
+/* 共有リンクで開いた空は「本棚に追加」できる。編集したら自分で作り直した空として扱う */
+let receivedPending = false;
+let currentSkyName = ""; /* いま開いている空の名前（共有リンクに含めて渡す） */
+function syncAddBtn() { $("addBtn").hidden = !receivedPending; }
+function markEdited() { if (receivedPending) { receivedPending = false; syncAddBtn(); } }
+
+const $ = (id) => document.getElementById(id);
+const appEl = $("app"), skyEl = $("sky"), layerEl = $("placedLayer"), itemsEl = $("items");
+
+/* ================= 描画 ================= */
+function renderDecor() {
+  const decor = $("decor");
+  decor.innerHTML = "";
+  if (state.scene === "night") {
+    for (let i = 0; i < 80; i++) {
+      const d = document.createElement("div");
+      d.className = "dot";
+      const s = Math.random() * 2.6 + 1;
+      d.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*92}%;width:${s}px;height:${s}px;animation-delay:${(Math.random()*3.4).toFixed(2)}s`;
+      decor.appendChild(d);
+    }
+  } else {
+    for (let i = 0; i < 16; i++) {
+      const b = document.createElement("div");
+      b.className = "blob";
+      const s = Math.random() * 150 + 80;
+      b.style.cssText = `left:${Math.random()*92}%;top:${Math.random()*88}%;width:${s}px;height:${s*0.55}px;opacity:${0.35+Math.random()*0.4}`;
+      decor.appendChild(b);
+    }
+  }
+}
+function renderPlaced(bornId) {
+  layerEl.innerHTML = "";
+  for (const p of state.placed[state.scene]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "placed" + (p.id === bornId ? " born" : "");
+    btn.dataset.type = p.type;
+    btn.dataset.id = p.id;
+    btn.setAttribute("aria-label", "置いた物を消す");
+    const size = SIZE[p.type] || 72;
+    btn.style.cssText = `left:${p.x}%;top:${p.y}%;width:${size}px;height:${size}px;animation-delay:${(p.id % 7) * 0.6}s`;
+    btn.innerHTML = ART[p.type];
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (consumeLongPress()) return; /* 長押しで音量パネルを出した時は消さない */
+      if (volType) { openVolPanel(p.type); return; } /* パネル表示中は消さず、音量の対象切替だけ */
+      markEdited();
+      state.placed[state.scene] = state.placed[state.scene].filter(q => q.id !== p.id);
+      renderPlaced();
+      updateHashQuiet();
+    });
+    armLongPress(btn, () => openVolPanel(p.type));
+    layerEl.appendChild(btn);
+  }
+}
+function renderItems() {
+  itemsEl.innerHTML = "";
+  for (const it of ITEMS[state.scene]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "item-btn" + (state.selected === it.type ? " selected" : "");
+    btn.setAttribute("aria-label", it.label + "を選ぶ");
+    btn.innerHTML = ART[it.type] + `<span>${it.label}</span>`;
+    btn.addEventListener("click", () => {
+      if (consumeLongPress()) return; /* 長押し直後のクリックは対象切替に寄せる */
+      if (volType) { openVolPanel(it.type); return; } /* パネル表示中は音量の対象切替だけ */
+      if (state.selected === it.type) { openVolPanel(it.type); return; } /* 選択中の再タップで音量パネルを開く */
+      state.selected = it.type; renderItems();
+    });
+    armLongPress(btn, () => openVolPanel(it.type));
+    itemsEl.appendChild(btn);
+  }
+}
+/* ================= 音量パネル（種類ごと） ================= */
+const LABEL = {};
+for (const list of Object.values(ITEMS)) for (const it of list) LABEL[it.type] = it.label;
+let volType = null;
+const HINT_DEFAULT = "選んで空をタップ　・　選んだ物をもう一度タップで音量";
+let hintPrevOpacity = null;
+function volScale(type) {
+  const v = state.volumes[type];
+  return v == null ? 1 : v / 100;
+}
+/* パネルは開いたままにする。アイコンのタップで対象が切り替わり、
+   閉じるのは▼か空（何もない所）のタップで */
+function openVolPanel(type) {
+  volType = type;
+  $("volArt").innerHTML = ART[type] || "";
+  $("volLabel").textContent = (LABEL[type] || type) + "の音量";
+  const v = state.volumes[type] == null ? 100 : state.volumes[type];
+  $("volSlider").value = v;
+  $("volVal").textContent = v + "%";
+  syncVolMute();
+  $("volPanel").hidden = false;
+  const hint = $("hint");
+  if (hintPrevOpacity === null) hintPrevOpacity = hint.style.opacity;
+  hint.textContent = "音量調整中：アイコンをタップで切替／空をタップで閉じる";
+  hint.style.opacity = "1";
+}
+function closeVolPanel() {
+  if (volType && hintPrevOpacity !== null) {
+    const hint = $("hint");
+    hint.textContent = HINT_DEFAULT;
+    hint.style.opacity = hintPrevOpacity;
+    hintPrevOpacity = null;
+  }
+  volType = null;
+  $("volPanel").hidden = true;
+}
+$("volSlider").addEventListener("input", () => {
+  if (!volType) return;
+  const v = Number($("volSlider").value);
+  state.volumes[volType] = v;
+  if (v > 0) volRestore[volType] = v;
+  $("volVal").textContent = v + "%";
+  syncVolMute();
+  updateHashQuiet();
+});
+/* ミュート：ワンタップで0%⇔元の音量。ミュートは保存・共有では0%として扱う */
+const volRestore = {};
+function syncVolMute() {
+  if (!volType) return;
+  const v = state.volumes[volType] == null ? 100 : state.volumes[volType];
+  const muted = v === 0;
+  $("volMute").setAttribute("aria-pressed", String(muted));
+  $("volMute").setAttribute("aria-label", muted ? "ミュート解除" : "ミュート");
+  $("volPanel").classList.toggle("is-muted", muted);
+}
+$("volMute").addEventListener("click", () => {
+  if (!volType) return;
+  const cur = state.volumes[volType] == null ? 100 : state.volumes[volType];
+  let v;
+  if (cur > 0) { volRestore[volType] = cur; v = 0; }
+  else { v = volRestore[volType] || 100; }
+  state.volumes[volType] = v;
+  $("volSlider").value = v;
+  $("volVal").textContent = v + "%";
+  syncVolMute();
+  updateHashQuiet();
+});
+$("volTriTop").addEventListener("click", closeVolPanel);
+/* 開き方は「選択中のアイコンをもう一度タップ」（renderItems側）。長押しは補助として残す */
+
+/* 長押し判定：押して約0.5秒で発火。直後のclickは消費して誤操作を防ぐ */
+let longPressFiredAt = 0;
+function armLongPress(el, fn) {
+  let timer = null;
+  el.addEventListener("pointerdown", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { longPressFiredAt = Date.now(); fn(); }, 480);
+  });
+  const clear = () => clearTimeout(timer);
+  el.addEventListener("pointerup", clear);
+  el.addEventListener("pointerleave", clear);
+  el.addEventListener("pointercancel", clear);
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+function consumeLongPress() {
+  if (Date.now() - longPressFiredAt < 700) { longPressFiredAt = 0; return true; }
+  return false;
+}
+
+function renderScene() {
+  appEl.className = state.scene;
+  skyEl.className = state.scene + (state.effect[state.scene] ? " effect-on" : "");
+  $("btnMorning").classList.toggle("active", state.scene === "morning");
+  $("btnNight").classList.toggle("active", state.scene === "night");
+  $("effectLabel").textContent = state.scene === "night" ? "オーロラ" : "雨";
+  $("effectSwitch").setAttribute("aria-checked", String(state.effect[state.scene]));
+  if (!ITEMS[state.scene].some(it => it.type === state.selected)) {
+    state.selected = ITEMS[state.scene][0].type;
+  }
+  closeVolPanel();
+  renderDecor();
+  renderPlaced();
+  renderItems();
+}
+function setScene(scene) {
+  if (state.scene === scene) return;
+  state.scene = scene;
+  currentSkyName = "";
+  markEdited();
+  renderScene();
+  if (audio.playing) resetTiming();
+  applyEffectAudio();
+  updateHashQuiet();
+}
+
+/* 空タップで配置 */
+skyEl.addEventListener("click", (e) => {
+  if (e.target.closest("#topbar")) return;
+  if (volType) { closeVolPanel(); return; } /* パネル表示中の空タップは置かずに閉じるだけ */
+  const rect = skyEl.getBoundingClientRect();
+  const x = Math.min(94, Math.max(6, (e.clientX - rect.left) / rect.width * 100));
+  const y = Math.min(93, Math.max(9, (e.clientY - rect.top) / rect.height * 100));
+  if (state.placed[state.scene].length >= 60) { toast("空がいっぱいだよ"); return; }
+  markEdited();
+  const p = { id: uid++, type: state.selected, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  state.placed[state.scene].push(p);
+  renderPlaced(p.id);
+  $("hint").style.opacity = "0";
+  updateHashQuiet();
+  if (!audio.playing) startAudio(); /* 置いたら鳴り始める */
+});
+$("btnMorning").addEventListener("click", () => setScene("morning"));
+$("btnNight").addEventListener("click", () => setScene("night"));
+$("effectSwitch").addEventListener("click", () => {
+  state.effect[state.scene] = !state.effect[state.scene];
+  markEdited();
+  renderScene();
+  applyEffectAudio();
+  updateHashQuiet();
+});
+
+/* ================= 音 ================= */
+const audio = {
+  ctx: null, playing: false, timer: null,
+  nextStep: 0, nextTime: 0, loopStart: 0, lastStepShown: -1, loopCount: 0,
+  nodes: {}
+};
+const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+function initAudio() {
+  if (audio.ctx) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  audio.ctx = ctx;
+  const master = ctx.createGain(); master.gain.value = 0.9;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 6;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass"; filter.frequency.value = 18000; filter.Q.value = 0.4;
+  filter.connect(master); master.connect(comp); comp.connect(ctx.destination);
+
+  /* リバーブ */
+  const verb = ctx.createConvolver();
+  const len = Math.floor(ctx.sampleRate * 2.6);
+  const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+  }
+  verb.buffer = ir;
+  const verbGain = ctx.createGain(); verbGain.gain.value = 0.12;
+  verb.connect(verbGain); verbGain.connect(filter);
+
+  /* エコー（オーロラ用） */
+  const delay = ctx.createDelay(1.5); delay.delayTime.value = 0.38;
+  const fb = ctx.createGain(); fb.gain.value = 0.36;
+  const delayFilter = ctx.createBiquadFilter();
+  delayFilter.type = "lowpass"; delayFilter.frequency.value = 2400;
+  const delayGain = ctx.createGain(); delayGain.gain.value = 0;
+  delay.connect(delayFilter); delayFilter.connect(fb); fb.connect(delay);
+  delay.connect(delayGain); delayGain.connect(filter);
+
+  const bus = ctx.createGain(); bus.gain.value = 1;
+  bus.connect(filter); bus.connect(verb); bus.connect(delay);
+
+  /* 雨音 */
+  const rainLen = ctx.sampleRate * 2;
+  const rainBuf = ctx.createBuffer(1, rainLen, ctx.sampleRate);
+  const rd = rainBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < rainLen; i++) {
+    const white = Math.random() * 2 - 1;
+    last = last * 0.72 + white * 0.28;
+    rd[i] = last * 1.6;
+  }
+  const rainSrc = ctx.createBufferSource();
+  rainSrc.buffer = rainBuf; rainSrc.loop = true;
+  const rainFilter = ctx.createBiquadFilter();
+  rainFilter.type = "lowpass"; rainFilter.frequency.value = 520; rainFilter.Q.value = 0.3;
+  const rainGain = ctx.createGain(); rainGain.gain.value = 0;
+  rainSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(master);
+  rainSrc.start();
+
+  audio.nodes = { master, filter, bus, verbGain, delayGain, rainGain };
+}
+function applyEffectAudio() {
+  if (!audio.ctx) return;
+  const t = audio.ctx.currentTime;
+  const { filter, verbGain, delayGain, rainGain } = audio.nodes;
+  const aurora = state.scene === "night" && state.effect.night;
+  const rain = state.scene === "morning" && state.effect.morning;
+  delayGain.gain.setTargetAtTime(aurora ? 0.5 : 0, t, 0.6);
+  verbGain.gain.setTargetAtTime(aurora ? 0.42 : 0.12, t, 0.6);
+  rainGain.gain.setTargetAtTime(rain && audio.playing ? 0.05 : 0, t, 0.8);
+  filter.frequency.setTargetAtTime(rain ? 1500 : 18000, t, 0.5);
+}
+const SCALES = { morning: [0,2,4,5,7,9,11], night: [0,2,4,5,7,9,10] };
+const REGISTER_TYPES = new Set(["sun", "moon", "balloon", "planet"]);
+function transposeScale(midi, deg, scale) {
+  let m = midi;
+  while (deg > 0) { m++; if (scale.includes(((m % 12) + 12) % 12)) deg--; }
+  while (deg < 0) { m--; if (scale.includes(((m % 12) + 12) % 12)) deg++; }
+  return m;
+}
+/* 置いた位置から音の決まり方を出す：高さ→音の高さ、左右→タイミングのずれと定位 */
+function placementVoice(p) {
+  const shift = Math.max(-3, Math.min(3, Math.round((p.x - 50) / 18)));
+  const pan = Math.max(-0.8, Math.min(0.8, (p.x - 50) / 50 * 0.8));
+  const micro = (p.x - 50) / 100 * curStepDur() * 0.6;
+  let transpose;
+  if (REGISTER_TYPES.has(p.type)) {
+    const oct = p.y < 28 ? 12 : (p.y > 72 ? -12 : 0);
+    transpose = (n) => n + oct;
+  } else {
+    const deg = Math.max(-3, Math.min(3, Math.round((52 - p.y) / 13)));
+    const scale = SCALES[state.scene];
+    transpose = (n) => transposeScale(n, deg, scale);
+  }
+  return { shift, pan, micro, transpose };
+}
+function playNote(midi, time, durSec, wave, gain, kind, detuneCents, panValue) {
+  const ctx = audio.ctx;
+  const osc = ctx.createOscillator();
+  osc.type = wave;
+  const f = midiHz(midi);
+  osc.frequency.setValueAtTime(f, time);
+  if (detuneCents) osc.detune.value = detuneCents;
+  if (kind === "glissUp") osc.frequency.exponentialRampToValueAtTime(f * 2, time + durSec);
+  if (kind === "glissDown") osc.frequency.exponentialRampToValueAtTime(f / 2.4, time + durSec);
+  if (kind === "chirp") {
+    osc.frequency.exponentialRampToValueAtTime(f * 1.18, time + durSec * 0.4);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.94, time + durSec);
+  }
+  if (kind === "pop") osc.frequency.exponentialRampToValueAtTime(f * 0.55, time + durSec);
+  if (kind === "ufo") {
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.2;
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = f * 0.012;
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+    lfo.start(time); lfo.stop(time + durSec + 0.1);
+  }
+  const g = ctx.createGain();
+  const softAttack = state.scene === "morning" ? 0.035 : 0.012;
+  const attack = kind === "pad" ? Math.min(0.7, durSec * 0.35) : softAttack;
+  const release = kind === "pad" ? Math.min(0.9, durSec * 0.4) : Math.min(0.35, durSec * 0.7);
+  g.gain.setValueAtTime(0, time);
+  g.gain.linearRampToValueAtTime(gain, time + attack);
+  g.gain.setValueAtTime(gain, Math.max(time + attack, time + durSec - release));
+  g.gain.linearRampToValueAtTime(0, time + durSec);
+  osc.connect(g);
+  if (panValue && audio.ctx.createStereoPanner) {
+    const pan = audio.ctx.createStereoPanner();
+    pan.pan.value = panValue;
+    g.connect(pan); pan.connect(audio.nodes.bus);
+  } else {
+    g.connect(audio.nodes.bus);
+  }
+  osc.start(time); osc.stop(time + durSec + 0.05);
+}
+/* 雨の間も鳥は鳴いてよい。ただし頻度を大きく落として、
+   数ループに一度、最初のひと声だけにする（朝だけの話） */
+const RAIN_BIRD_EVERY = 3; /* 何ループに一度鳴くか */
+function rainOn() {
+  return state.scene === "morning" && state.effect.morning;
+}
+function birdRainThinned() {
+  return rainOn() && (audio.loopCount || 0) % RAIN_BIRD_EVERY !== 0;
+}
+function scheduleStep(step, time) {
+  const stepDur = curStepDur();
+  const counts = {};
+  for (const p of state.placed[state.scene]) counts[p.type] = (counts[p.type] || 0) + 1;
+  for (const p of state.placed[state.scene]) {
+    const pattern = PATTERNS[p.type];
+    if (!pattern) continue;
+    const voice = placementVoice(p);
+    const gainScale = 0.95 / Math.sqrt(counts[p.type]) * volScale(p.type);
+    for (const e of pattern) {
+      /* 雨の間の鳥は、数ループに一度・最初のひと声だけ */
+      if (p.type === "bird" && rainOn()) {
+        if (birdRainThinned()) continue;
+        if (e.s !== pattern[0].s) continue;
+      }
+      if (((e.s + voice.shift) % STEPS + STEPS) % STEPS !== step) continue;
+      const dur = e.d * stepDur;
+      for (const n of e.n) {
+        playNote(voice.transpose(n), time + voice.micro, dur, e.w, e.g * gainScale, e.k, 0, voice.pan);
+      }
+    }
+  }
+}
+function playDrop(time) {
+  const ctx = audio.ctx;
+  /* 水滴は「音程のある音」にしない。サイン波の音程スイープは鳥のさえずりに
+     聞こえてしまう（鳥を置いていないのに鳴っているように聞こえた原因）。
+     短いノイズの粒を通して、雨の粒らしい音にする */
+  if (!audio.dropBuf) {
+    const len = Math.floor(ctx.sampleRate * 0.5);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    audio.dropBuf = buf;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = audio.dropBuf;
+  src.playbackRate.value = 0.8 + Math.random() * 0.5;
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 900 + Math.random() * 700;
+  bp.Q.value = 1.1;
+  const g = ctx.createGain();
+  const peak = 0.03 + Math.random() * 0.035;
+  g.gain.setValueAtTime(peak, time);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05 + Math.random() * 0.03);
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (pan) { pan.pan.value = Math.random() * 1.4 - 0.7; src.connect(bp); bp.connect(g); g.connect(pan); pan.connect(audio.nodes.bus); }
+  else { src.connect(bp); bp.connect(g); g.connect(audio.nodes.bus); }
+  src.start(time, Math.random() * 0.3, 0.12);
+  src.stop(time + 0.12);
+}
+function schedulerTick() {
+  if (state.scene === "morning" && state.effect.morning) {
+    if (!audio.nextDrop || audio.nextDrop < audio.ctx.currentTime) {
+      audio.nextDrop = audio.ctx.currentTime + 0.05;
+    }
+    while (audio.nextDrop < audio.ctx.currentTime + 0.28) {
+      playDrop(audio.nextDrop);
+      audio.nextDrop += 0.06 + Math.random() * 0.15;
+    }
+  }
+  const ctx = audio.ctx;
+  while (audio.nextTime < ctx.currentTime + 0.28) {
+    scheduleStep(audio.nextStep, audio.nextTime);
+    audio.nextTime += curStepDur();
+    audio.nextStep = (audio.nextStep + 1) % STEPS;
+    if (audio.nextStep === 0) { audio.loopStart = audio.nextTime; audio.loopCount++; }
+  }
+}
+function resetTiming() {
+  audio.nextStep = 0;
+  audio.loopCount = 0;
+  audio.nextTime = audio.ctx.currentTime + 0.08;
+  audio.loopStart = audio.nextTime;
+  audio.lastStepShown = -1;
+}
+function highlightLoop() {
+  if (!audio.playing) return;
+  const stepDur = curStepDur();
+  const pos = (audio.ctx.currentTime - audio.loopStart) / stepDur;
+  const step = ((Math.floor(pos) % STEPS) + STEPS) % STEPS;
+  if (step !== audio.lastStepShown && pos >= 0) {
+    audio.lastStepShown = step;
+    const activeIds = new Set();
+    for (const p of state.placed[state.scene]) {
+      let events = PATTERNS[p.type] || [];
+      /* 雨の間の鳥は、鳴くループの最初のひと声の時だけ光る */
+      if (p.type === "bird" && rainOn()) {
+        if (birdRainThinned()) continue;
+        events = events.slice(0, 1);
+      }
+      const shift = placementVoice(p).shift;
+      if (events.some(e => ((e.s + shift) % STEPS + STEPS) % STEPS === step)) {
+        activeIds.add(String(p.id));
+      }
+    }
+    for (const el of layerEl.children) {
+      if (activeIds.has(el.dataset.id)) {
+        el.classList.add("hit");
+        setTimeout(() => el.classList.remove("hit"), 240);
+      }
+    }
+  }
+  requestAnimationFrame(highlightLoop);
+}
+const ICON_PLAY = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>`;
+const ICON_PAUSE = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.4"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.4"/></svg>`;
+function renderPlayBtn() {
+  $("playBtn").innerHTML = audio.playing ? ICON_PAUSE : ICON_PLAY;
+  $("playBtn").setAttribute("aria-label", audio.playing ? "止める" : "再生");
+}
+function startAudio() {
+  initAudio();
+  if (audio.ctx.state === "suspended") audio.ctx.resume();
+  if (audio.playing) return;
+  audio.playing = true;
+  resetTiming();
+  audio.timer = setInterval(schedulerTick, 90);
+  schedulerTick();
+  applyEffectAudio();
+  renderPlayBtn();
+  requestAnimationFrame(highlightLoop);
+}
+function stopAudio() {
+  audio.playing = false;
+  clearInterval(audio.timer);
+  applyEffectAudio();
+  renderPlayBtn();
+}
+$("playBtn").addEventListener("click", () => audio.playing ? stopAudio() : startAudio());
+
+/* ================= 共有・保存 ================= */
+function encodeSky() {
+  const data = {
+    s: state.scene,
+    e: state.effect[state.scene] ? 1 : 0,
+    p: state.placed[state.scene].map(p => [p.type, Math.round(p.x), Math.round(p.y)])
+  };
+  /* 音量バランスも一緒に渡す（初期値100の種類は省略） */
+  const v = {};
+  for (const it of ITEMS[state.scene]) {
+    const vol = state.volumes[it.type];
+    if (vol != null && vol !== 100) v[it.type] = vol;
+  }
+  if (Object.keys(v).length) data.v = v;
+  /* 名前をつけた空は、名前もリンクに含めて渡す（任意） */
+  if (currentSkyName) data.n = currentSkyName;
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeSky(code) {
+  try {
+    const b64 = code.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (!ITEMS[data.s] || !Array.isArray(data.p)) return null;
+    const valid = new Set(ITEMS[data.s].map(it => it.type));
+    const placed = data.p
+      .filter(a => Array.isArray(a) && valid.has(a[0]) && isFinite(a[1]) && isFinite(a[2]))
+      .slice(0, 60)
+      .map(a => ({ id: uid++, type: a[0],
+                   x: Math.min(94, Math.max(6, a[1])), y: Math.min(93, Math.max(9, a[2])) }));
+    const volumes = {};
+    if (data.v && typeof data.v === "object") {
+      for (const [t, vol] of Object.entries(data.v)) {
+        if (valid.has(t) && isFinite(vol)) {
+          volumes[t] = Math.min(100, Math.max(0, Math.round(vol)));
+        }
+      }
+    }
+    return { scene: data.s, effect: !!data.e, placed, volumes,
+             name: typeof data.n === "string" ? data.n.trim().slice(0, 40) : "" };
+  } catch { return null; }
+}
+function applyVolumes(sky) {
+  /* 開いた空のバランスで聞けるよう、そのシーンの音量は一旦初期値に戻してから適用 */
+  for (const it of ITEMS[sky.scene]) delete state.volumes[it.type];
+  if (sky.volumes) Object.assign(state.volumes, sky.volumes);
+}
+function applySky(sky) {
+  markEdited();
+  currentSkyName = sky.name || "";
+  state.scene = sky.scene;
+  state.placed[sky.scene] = sky.placed;
+  state.effect[sky.scene] = sky.effect;
+  applyVolumes(sky);
+  renderScene();
+  if (audio.playing) resetTiming();
+  applyEffectAudio();
+}
+function updateHashQuiet() {
+  try { history.replaceState(null, "", "#sky=" + encodeSky()); } catch {}
+}
+/* ---------- 通知シート（自動でできなかった時の受け皿） ---------- */
+let sheetLink = "";
+function showSheet(title, msg, link) {
+  $("sheetTitle").textContent = title;
+  $("sheetMsg").textContent = msg;
+  sheetLink = link || "";
+  const ta = $("sheetText");
+  const cp = $("sheetCopy");
+  if (sheetLink) {
+    ta.hidden = false;
+    ta.value = sheetLink;
+    cp.hidden = false;
+    /* 開いたら選んだ状態にしておく。長押しですぐコピーできる */
+    setTimeout(() => { try { ta.focus(); ta.select(); } catch {} }, 80);
+  } else {
+    ta.hidden = true;
+    cp.hidden = true;
+  }
+  $("sheet").classList.add("open");
+}
+function closeSheet() { $("sheet").classList.remove("open"); }
+/* ---------- 名前入力シート（ページ内の入力欄。promptは使わない） ----------
+   決まったら入力文字列、やめたら null を返す */
+let nameResolve = null;
+function askName({ title, msg, okText, initial }) {
+  return new Promise((resolve) => {
+    if (nameResolve) nameResolve(null); /* 重なった前の分はキャンセル扱い */
+    nameResolve = resolve;
+    $("nameTitle").textContent = title;
+    $("nameMsg").textContent = msg || "";
+    $("nameOk").textContent = okText;
+    const inp = $("nameInput");
+    inp.value = initial || "";
+    $("nameSheet").classList.add("open");
+    setTimeout(() => { try { inp.focus(); inp.select(); } catch {} }, 80);
+  });
+}
+function settleName(val) {
+  $("nameSheet").classList.remove("open");
+  const r = nameResolve; nameResolve = null;
+  if (r) r(val);
+}
+$("nameOk").addEventListener("click", () => settleName($("nameInput").value));
+$("nameCancel").addEventListener("click", () => settleName(null));
+$("nameSheet").addEventListener("click", (e) => { if (e.target === $("nameSheet")) settleName(null); });
+$("nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") settleName($("nameInput").value); });
+$("sheetCloseBtn").addEventListener("click", closeSheet);
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+$("sheetCopy").addEventListener("click", async () => {
+  if (sheetLink && await copyText(sheetLink)) {
+    toast("コピーしたよ");
+    closeSheet();
+  } else {
+    const ta = $("sheetText");
+    try { ta.focus(); ta.select(); } catch {}
+    toast("長押しでコピーしてね", 3000);
+  }
+});
+/* コピー：使える手段を順に試す。全部だめなら false（黙って終わらない） */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = !!(document.execCommand && document.execCommand("copy"));
+    ta.remove();
+    if (ok) return true;
+  } catch {}
+  return false;
+}
+
+$("shareBtn").addEventListener("click", async () => {
+  /* 共有する時に名前をつけられる（任意・空欄でも作れる）。入力はページ内の欄で */
+  const input = await askName({
+    title: "共有する空の名前",
+    msg: "名前をつけると、もらった人の本棚にその名前で並ぶよ。空欄でもOK。",
+    okText: "共有する",
+    initial: currentSkyName || ""
+  });
+  if (input === null) return;
+  currentSkyName = input.trim().slice(0, 40);
+  updateHashQuiet();
+  const url = location.href;
+  /* 共有シート（Web Share API）が使える環境では、コピーで代用せず共有シートを出す */
+  if (typeof navigator.share === "function") {
+    const data = {
+      title: document.title || "空の音",
+      text: currentSkyName ? `「${currentSkyName}」の空だよ` : "空の音で作った空だよ",
+      url
+    };
+    let can = true;
+    try { if (typeof navigator.canShare === "function") can = navigator.canShare(data); } catch {}
+    if (can) {
+      try {
+        await navigator.share(data);
+        return; /* 共有はシート側で完結するので、追加の文言は出さない */
+      } catch (e) {
+        if (e && e.name === "AbortError") return; /* 利用者が自分でキャンセルしただけ */
+        /* 起動できなかった等は、下のコピーにそのまま落とす */
+      }
+    }
+  }
+  /* 共有シートが使えない環境では、従来どおりコピー→リンク表示シート */
+  if (await copyText(url)) {
+    toast("共有リンクをコピーしたよ");
+    return;
+  }
+  /* クリップボードが使えない開き方では、リンクそのものを画面に出す */
+  showSheet("共有リンク", "自動でコピーできなかったから、リンクを表示したよ。長押しでコピーして使ってね。", url);
+});
+
+const STORE_KEY = "skyToolCollectionV1";
+/* localStorage が使えるか、実際に書いて確かめる。使えない時は理由も返す */
+function storageStatus() {
+  try {
+    const k = STORE_KEY + ":test";
+    localStorage.setItem(k, "1");
+    localStorage.removeItem(k);
+    return { ok: true, reason: "" };
+  } catch (e) {
+    let reason = "この開き方（アプリ内ブラウザなど）では、保存が使えないことがあるよ";
+    if (e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014)) {
+      reason = "保存できる容量がいっぱいみたい";
+    } else if (e && (e.name === "SecurityError" || e.code === 18)) {
+      reason = "ブラウザの設定で保存が止められているみたい";
+    }
+    return { ok: false, reason };
+  }
+}
+function loadCollection() {
+  try {
+    const list = JSON.parse(localStorage.getItem(STORE_KEY));
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+/* 書いた後に読み戻して、本当に残ったかまで確かめる */
+function saveCollection(list) {
+  try {
+    const s = JSON.stringify(list);
+    localStorage.setItem(STORE_KEY, s);
+    return localStorage.getItem(STORE_KEY) === s;
+  } catch { return false; }
+}
+$("saveBtn").addEventListener("click", async () => {
+  const sceneName = state.scene === "night" ? "夜の空" : "朝の空";
+  const st = storageStatus();
+  if (!st.ok) {
+    updateHashQuiet();
+    showSheet("保存できなかった", st.reason + "。代わりに、この空の共有リンクを残しておけば、開いて続きから遊べるよ。", location.href);
+    return;
+  }
+  const input = await askName({
+    title: "空に名前をつけてね",
+    msg: "本棚にこの名前で並ぶよ。",
+    okText: "保存する",
+    initial: currentSkyName || sceneName
+  });
+  if (input === null) return;
+  const finalName = (input || "").trim() || sceneName;
+  currentSkyName = finalName;
+  const list = loadCollection();
+  list.unshift({
+    name: finalName,
+    link: "#sky=" + encodeSky(),
+    scene: state.scene,
+    at: Date.now(),
+    src: "mine"
+  });
+  if (saveCollection(list.slice(0, 60))) {
+    toast("棚に保存したよ");
+  } else {
+    updateHashQuiet();
+    showSheet("保存できなかった", "保存に失敗しちゃった。代わりに、この空の共有リンクを残しておけば、開いて続きから遊べるよ。", location.href);
+  }
+});
+/* 棚のエントリは共有リンク（#sky=...）として持つ。旧形式（code）も開ける */
+function entryCode(item) {
+  if (item && item.link) {
+    const m = String(item.link).match(/#sky=([A-Za-z0-9\-_]+)/);
+    if (m) return m[1];
+  }
+  return (item && item.code) || "";
+}
+function entrySrc(item) { return item && item.src === "got" ? "got" : "mine"; }
+let shelfTab = "mine";
+function renderShelf() {
+  const wrap = $("shelfList");
+  wrap.innerHTML = "";
+  $("tabMine").classList.toggle("active", shelfTab === "mine");
+  $("tabGot").classList.toggle("active", shelfTab === "got");
+  const st = storageStatus();
+  if (!st.ok) {
+    wrap.innerHTML = `<p style="text-align:center;padding:18px 0">保存が使えない開き方みたい。<br>${st.reason}。<br>空を残したい時は「共有」のリンクを使ってね。</p>`;
+    return;
+  }
+  const list = loadCollection();
+  const rows = [];
+  list.forEach((item, idx) => { if (entrySrc(item) === shelfTab) rows.push({ item, idx }); });
+  if (!rows.length) {
+    wrap.innerHTML = shelfTab === "mine"
+      ? `<p style="text-align:center;padding:18px 0">まだ自分の空がないよ。保存ボタンで置いていける。</p>`
+      : `<p style="text-align:center;padding:18px 0">まだもらった空がないよ。<br>共有リンクで開いた空は「追加」で置けるよ。</p>`;
+    return;
+  }
+  rows.forEach(({ item, idx }) => {
+    const row = document.createElement("div");
+    row.className = "sky-row";
+    const date = new Date(item.at);
+    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+    const peek = decodeSky(entryCode(item));
+    const count = peek ? peek.placed.length : (item.count || 0);
+    row.innerHTML = `
+      <div class="thumb ${item.scene}">${item.scene === "night" ? "☾" : "☀"}</div>
+      <div class="meta">
+        <div class="name"></div>
+        <div class="sub">${item.scene === "night" ? "夜" : "朝"}・物 ${count}こ・${dateStr}</div>
+      </div>
+      <button class="del" type="button" aria-label="消す">✕</button>`;
+    row.querySelector(".name").textContent = item.name;
+    row.addEventListener("click", () => {
+      const sky = decodeSky(entryCode(item));
+      if (sky) { applySky(sky); updateHashQuiet(); }
+      $("shelf").classList.remove("open");
+      toast("空を開いたよ");
+    });
+    row.querySelector(".del").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const l = loadCollection();
+      l.splice(idx, 1);
+      if (saveCollection(l)) renderShelf();
+      else toast("消せなかった…", 3000);
+    });
+    wrap.appendChild(row);
+  });
+}
+$("shelfBtn").addEventListener("click", () => { renderShelf(); $("shelf").classList.add("open"); });
+$("shelfClose").addEventListener("click", () => $("shelf").classList.remove("open"));
+$("tabMine").addEventListener("click", () => { shelfTab = "mine"; renderShelf(); });
+$("tabGot").addEventListener("click", () => { shelfTab = "got"; renderShelf(); });
+/* もらった空を本棚へ：リンクについていた名前があればその名前で、
+   なければ受け取った人が名前をつける */
+$("addBtn").addEventListener("click", async () => {
+  if (!receivedPending) return;
+  const sceneName = state.scene === "night" ? "夜の空" : "朝の空";
+  const st = storageStatus();
+  if (!st.ok) {
+    showSheet("追加できなかった", st.reason + "。この空の共有リンクは、いま開いているアドレスそのものだよ。", location.href);
+    return;
+  }
+  const code = encodeSky();
+  const list = loadCollection();
+  if (list.some(e => entrySrc(e) === "got" && entryCode(e) === code)) {
+    receivedPending = false; syncAddBtn();
+    toast("もう本棚にあるよ");
+    return;
+  }
+  let name = currentSkyName || "";
+  if (!name) {
+    const input = await askName({
+      title: "もらった空に名前をつけてね",
+      msg: "本棚のもらった空に、この名前で並ぶよ。",
+      okText: "追加する",
+      initial: sceneName
+    });
+    if (input === null) return;
+    name = (input || "").trim() || sceneName;
+  }
+  list.unshift({
+    name,
+    link: "#sky=" + code,
+    scene: state.scene,
+    at: Date.now(),
+    src: "got"
+  });
+  if (saveCollection(list.slice(0, 60))) {
+    receivedPending = false; syncAddBtn();
+    toast("本棚に追加したよ");
+  } else {
+    showSheet("追加できなかった", "保存に失敗しちゃった。この空の共有リンクは、いま開いているアドレスそのものだよ。", location.href);
+  }
+});
+$("shelf").addEventListener("click", (e) => { if (e.target === $("shelf")) $("shelf").classList.remove("open"); });
+/* もらったリンク・コードを貼って開く（リンク全文でも、コード部分だけでもOK） */
+function extractSkyCode(text) {
+  const t = String(text || "").trim();
+  if (!t) return "";
+  const m = t.match(/#sky=([A-Za-z0-9\-_]+)/) || t.match(/[?&#]sky=([A-Za-z0-9\-_]+)/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9\-_]+$/.test(t) ? t : "";
+}
+function openPastedSky() {
+  const code = extractSkyCode($("pasteInput").value);
+  const sky = code ? decodeSky(code) : null;
+  if (!sky) {
+    $("pasteMsg").textContent = "開けなかった…リンクかコードを確認してね。";
+    return;
+  }
+  $("pasteMsg").textContent = "";
+  $("pasteInput").value = "";
+  applySky(sky);
+  /* リンクで開いた時と同じく、もらった空として本棚に追加できるようにする */
+  receivedPending = true; syncAddBtn();
+  updateHashQuiet();
+  $("shelf").classList.remove("open");
+  toast("もらった空を開いたよ");
+}
+$("pasteBtn").addEventListener("click", openPastedSky);
+$("pasteInput").addEventListener("keydown", (e) => { if (e.key === "Enter") openPastedSky(); });
+
+let toastTimer = null;
+function toast(msg, ms) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2200);
+}
+
+/* ================= 初期化 ================= */
+(function init() {
+  const m = location.hash.match(/#sky=([A-Za-z0-9\-_]+)/);
+  if (m) {
+    const sky = decodeSky(m[1]);
+    if (sky) {
+      state.scene = sky.scene;
+      state.placed[sky.scene] = sky.placed;
+      state.effect[sky.scene] = sky.effect;
+      applyVolumes(sky);
+      currentSkyName = sky.name || "";
+      receivedPending = true;
+      $("hint").style.opacity = "0";
+    }
+  }
+  renderScene();
+  renderPlayBtn();
+  syncAddBtn();
+})();
+</script>
+</body>
+</html>
