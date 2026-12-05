@@ -363,6 +363,36 @@
   }
   #nameOk { background: #9a82dd; color: #fff; }
   #nameCancel { background: rgba(154,130,221,.18); color: #554a8c; }
+  /* 使い方ガイド（初回だけ自動で出す。あとは？ボタンから見返せる） */
+  #helpBtn {
+    pointer-events: auto; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.65); cursor: pointer; font: inherit;
+    background: rgba(84,66,160,.35); color: #fff; font-weight: 700; font-size: 15px; line-height: 1;
+  }
+  #helpSheet {
+    position: absolute; inset: 0; z-index: 27;
+    background: rgba(38,30,80,.45); backdrop-filter: blur(3px);
+    display: none; align-items: flex-end;
+  }
+  #helpSheet.open { display: flex; }
+  #helpCard {
+    width: 100%;
+    background: linear-gradient(180deg, #f4effd, #e9e1fa);
+    border-radius: 26px 26px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    animation: sheetUp .35s cubic-bezier(.2,1.2,.4,1);
+  }
+  #helpCard h2 { margin: 0 0 10px; font-size: 16px; letter-spacing: .12em; color: #463a7d; }
+  #helpCard ul { margin: 0 0 14px; padding: 0; list-style: none; }
+  #helpCard li {
+    display: flex; gap: 10px; align-items: baseline;
+    font-size: 13.5px; line-height: 1.6; color: #554a8c; padding: 5px 0;
+  }
+  #helpCard li b { flex: 0 0 auto; color: #7c63c7; font-size: 12px; letter-spacing: .08em; }
+  #helpClose {
+    width: 100%; border: none; cursor: pointer; font: inherit; font-weight: 700;
+    background: #9a82dd; color: #fff; border-radius: 14px; padding: 12px; letter-spacing: .2em;
+  }
   /* 棚の「貼って開く」欄 */
   #pasteWrap {
     background: rgba(255,255,255,.55); border-radius: 16px;
@@ -411,6 +441,7 @@
         <button id="btnMorning" type="button">朝</button>
         <button id="btnNight" type="button">夜</button>
       </div>
+      <button id="helpBtn" type="button" aria-label="使い方を見る">？</button>
     </div>
     <div id="hint">選んで空をタップ　・　選んだ物をもう一度タップで音量</div>
   </div>
@@ -497,6 +528,20 @@
         <button id="nameOk" type="button"></button>
         <button id="nameCancel" type="button">やめる</button>
       </div>
+    </div>
+  </div>
+  <div id="helpSheet">
+    <div id="helpCard">
+      <h2>使い方</h2>
+      <ul>
+        <li><b>置く</b><span>下の物を選んで、空をタップ</span></li>
+        <li><b>消す</b><span>置いた物をタップ</span></li>
+        <li><b>音量</b><span>選んだ物をもう一度タップ</span></li>
+        <li><b>演出</b><span>朝は雨、夜はオーロラのスイッチ</span></li>
+        <li><b>渡す</b><span>共有で空を渡せるよ</span></li>
+        <li><b>もらう</b><span>リンクで開いて「追加」で本棚へ。棚に貼って開くこともできるよ</span></li>
+      </ul>
+      <button id="helpClose" type="button">はじめる</button>
     </div>
   </div>
   <div id="toast"></div>
@@ -1356,11 +1401,14 @@ $("shareBtn").addEventListener("click", async () => {
   currentSkyName = input.trim().slice(0, 40);
   updateHashQuiet();
   const url = location.href;
+  /* 共有文：名前がある時は「空の音で「名前」を作ったよ！」、無い時も自然な文にする */
+  const shareText = currentSkyName ? `空の音で「${currentSkyName}」を作ったよ！` : "空の音で空を作ったよ！";
+  const sharePayload = shareText + "\n" + url;
   /* 共有シート（Web Share API）が使える環境では、コピーで代用せず共有シートを出す */
   if (typeof navigator.share === "function") {
     const data = {
       title: document.title || "空の音",
-      text: currentSkyName ? `「${currentSkyName}」の空だよ` : "空の音で作った空だよ",
+      text: shareText,
       url
     };
     let can = true;
@@ -1375,13 +1423,13 @@ $("shareBtn").addEventListener("click", async () => {
       }
     }
   }
-  /* 共有シートが使えない環境では、従来どおりコピー→リンク表示シート */
-  if (await copyText(url)) {
+  /* 共有シートが使えない環境では、共有文＋リンクをコピー→文面表示シート */
+  if (await copyText(sharePayload)) {
     toast("共有リンクをコピーしたよ");
     return;
   }
-  /* クリップボードが使えない開き方では、リンクそのものを画面に出す */
-  showSheet("共有リンク", "自動でコピーできなかったから、リンクを表示したよ。長押しでコピーして使ってね。", url);
+  /* クリップボードが使えない開き方では、共有文そのものを画面に出す */
+  showSheet("共有リンク", "自動でコピーできなかったから、共有文を表示したよ。長押しでコピーして使ってね。", sharePayload);
 });
 
 const STORE_KEY = "skyToolCollectionV1";
@@ -1526,6 +1574,8 @@ $("addBtn").addEventListener("click", async () => {
   const list = loadCollection();
   if (list.some(e => entrySrc(e) === "got" && entryCode(e) === code)) {
     receivedPending = false; syncAddBtn();
+    /* 弾いて終わりにせず、本棚のもらった空タブを開いて「もう入っている」ことを見える形にする */
+    shelfTab = "got"; renderShelf(); $("shelf").classList.add("open");
     toast("もう本棚にあるよ");
     return;
   }
@@ -1591,6 +1641,20 @@ function toast(msg, ms) {
   toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2200);
 }
 
+/* ================= 使い方ガイド（初回だけ自動表示） ================= */
+const HELP_KEY = "skyToolHelpSeenV1";
+function helpSeen() {
+  try { return localStorage.getItem(HELP_KEY) === "1"; } catch { return false; }
+}
+function markHelpSeen() {
+  try { localStorage.setItem(HELP_KEY, "1"); } catch {}
+}
+function openHelp() { $("helpSheet").classList.add("open"); }
+function closeHelp() { $("helpSheet").classList.remove("open"); markHelpSeen(); }
+$("helpBtn").addEventListener("click", (e) => { e.stopPropagation(); openHelp(); });
+$("helpClose").addEventListener("click", closeHelp);
+$("helpSheet").addEventListener("click", (e) => { if (e.target === $("helpSheet")) closeHelp(); });
+
 /* ================= 初期化 ================= */
 (function init() {
   const m = location.hash.match(/#sky=([A-Za-z0-9\-_]+)/);
@@ -1609,6 +1673,7 @@ function toast(msg, ms) {
   renderScene();
   renderPlayBtn();
   syncAddBtn();
+  if (!helpSeen()) openHelp(); /* 初めて開いた時だけ、最初に使い方を出す */
 })();
 </script>
 </body>
