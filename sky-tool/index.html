@@ -297,6 +297,11 @@
   .sky-row .meta { flex: 1 1 auto; min-width: 0; }
   .sky-row .name { font-weight: 700; font-size: 14.5px; color: #463a7d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sky-row .sub { font-size: 11.5px; color: #8a7fc0; margin-top: 2px; }
+  .sky-row .cpy {
+    flex: 0 0 auto; border: none; cursor: pointer; font: inherit;
+    font-size: 11.5px; font-weight: 700; color: #6a4fd0; white-space: nowrap;
+    background: rgba(154,130,221,.16); border-radius: 999px; padding: 7px 10px;
+  }
   .sky-row .del {
     flex: 0 0 auto; border: none; background: none; cursor: pointer;
     font-size: 17px; color: #b3a6dd; padding: 6px;
@@ -443,7 +448,7 @@
       </div>
       <button id="helpBtn" type="button" aria-label="使い方を見る">？</button>
     </div>
-    <div id="hint">選んで空をタップ　・　選んだ物をもう一度タップで音量</div>
+    <div id="hint">えらんで 空をタップ　・　選んだアイコンを もう一度タップで 音の大きさ</div>
   </div>
 
   <div id="tray">
@@ -452,8 +457,8 @@
         <button id="volTriTop" type="button" aria-label="音量パネルを閉じる">▼</button>
         <div id="volArt"></div>
         <div id="volMeta">
-          <div id="volLabel">音量</div>
-          <input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="音量">
+          <div id="volLabel">音の大きさ</div>
+          <input id="volSlider" type="range" min="0" max="100" step="1" value="100" aria-label="音の大きさ">
         </div>
         <div id="volVal">100%</div>
         <button id="volMute" type="button" aria-label="ミュート" aria-pressed="false">
@@ -491,9 +496,9 @@
   <div id="shelf">
     <div id="shelfCard">
       <h2>空の棚</h2>
-      <p>自分の空ともらった空はタブで分かれてるよ。タップで開くよ。</p>
+      <p>自分の空と もらった空は、上のボタンで 切り替えるよ。タップで 開くよ。</p>
       <div id="pasteWrap">
-        <label for="pasteInput">もらったリンク・コードで開く</label>
+        <label for="pasteInput">もらったリンクを 貼って開く</label>
         <div class="paste-row">
           <input id="pasteInput" type="text" placeholder="リンクかコードを貼ってね" autocomplete="off">
           <button id="pasteBtn" type="button">開く</button>
@@ -534,12 +539,12 @@
     <div id="helpCard">
       <h2>使い方</h2>
       <ul>
-        <li><b>置く</b><span>下の物を選んで、空をタップ</span></li>
-        <li><b>消す</b><span>置いた物をタップ</span></li>
-        <li><b>音量</b><span>選んだ物をもう一度タップ</span></li>
-        <li><b>演出</b><span>朝は雨、夜はオーロラのスイッチ</span></li>
-        <li><b>渡す</b><span>共有で空を渡せるよ</span></li>
-        <li><b>もらう</b><span>リンクで開いて「追加」で本棚へ。棚に貼って開くこともできるよ</span></li>
+        <li><b>置く</b><span>下のアイコンを えらんで、空をタップ</span></li>
+        <li><b>消す</b><span>おいたものを タップ</span></li>
+        <li><b>音の大きさ</b><span>選んだアイコンを もう一度タップ</span></li>
+        <li><b>演出</b><span>朝は雨、夜はオーロラで演出が変わるよ</span></li>
+        <li><b>渡す</b><span>共有で、作った空に名前をつけて渡せるよ</span></li>
+        <li><b>もらう</b><span>リンクを開いて「追加」を押すと、本棚に入るよ</span></li>
       </ul>
       <button id="helpClose" type="button">はじめる</button>
     </div>
@@ -790,7 +795,7 @@ function renderPlaced(bornId) {
     btn.className = "placed" + (p.id === bornId ? " born" : "");
     btn.dataset.type = p.type;
     btn.dataset.id = p.id;
-    btn.setAttribute("aria-label", "置いた物を消す");
+    btn.setAttribute("aria-label", "おいた絵を消す");
     const size = SIZE[p.type] || 72;
     btn.style.cssText = `left:${p.x}%;top:${p.y}%;width:${size}px;height:${size}px;animation-delay:${(p.id % 7) * 0.6}s`;
     btn.innerHTML = ART[p.type];
@@ -829,7 +834,7 @@ function renderItems() {
 const LABEL = {};
 for (const list of Object.values(ITEMS)) for (const it of list) LABEL[it.type] = it.label;
 let volType = null;
-const HINT_DEFAULT = "選んで空をタップ　・　選んだ物をもう一度タップで音量";
+const HINT_DEFAULT = "えらんで 空をタップ　・　選んだアイコンを もう一度タップで 音の大きさ";
 let hintPrevOpacity = null;
 function volScale(type) {
   const v = state.volumes[type];
@@ -840,7 +845,7 @@ function volScale(type) {
 function openVolPanel(type) {
   volType = type;
   $("volArt").innerHTML = ART[type] || "";
-  $("volLabel").textContent = (LABEL[type] || type) + "の音量";
+  $("volLabel").textContent = (LABEL[type] || type) + "の音の大きさ";
   const v = state.volumes[type] == null ? 100 : state.volumes[type];
   $("volSlider").value = v;
   $("volVal").textContent = v + "%";
@@ -848,7 +853,7 @@ function openVolPanel(type) {
   $("volPanel").hidden = false;
   const hint = $("hint");
   if (hintPrevOpacity === null) hintPrevOpacity = hint.style.opacity;
-  hint.textContent = "音量調整中：アイコンをタップで切替／空をタップで閉じる";
+  hint.textContent = "選んだアイコンの音の大きさだよ。ほかの音は 下のアイコン、終わりは 空をタップ";
   hint.style.opacity = "1";
 }
 function closeVolPanel() {
@@ -1392,8 +1397,8 @@ async function copyText(text) {
 $("shareBtn").addEventListener("click", async () => {
   /* 共有する時に名前をつけられる（任意・空欄でも作れる）。入力はページ内の欄で */
   const input = await askName({
-    title: "共有する空の名前",
-    msg: "名前をつけると、もらった人の本棚にその名前で並ぶよ。空欄でもOK。",
+    title: "この空の名前",
+    msg: "名前をつけると、渡した人の本棚に その名前で並ぶよ。空っぽでも大丈夫。",
     okText: "共有する",
     initial: currentSkyName || ""
   });
@@ -1425,11 +1430,11 @@ $("shareBtn").addEventListener("click", async () => {
   }
   /* 共有シートが使えない環境では、共有文＋リンクをコピー→文面表示シート */
   if (await copyText(sharePayload)) {
-    toast("共有リンクをコピーしたよ");
+    toast("リンクをコピーしたよ");
     return;
   }
   /* クリップボードが使えない開き方では、共有文そのものを画面に出す */
-  showSheet("共有リンク", "自動でコピーできなかったから、共有文を表示したよ。長押しでコピーして使ってね。", sharePayload);
+  showSheet("共有リンク", "コピーできなかったから、ここに 出したよ。長押しで コピーしてね。", sharePayload);
 });
 
 const STORE_KEY = "skyToolCollectionV1";
@@ -1441,11 +1446,11 @@ function storageStatus() {
     localStorage.removeItem(k);
     return { ok: true, reason: "" };
   } catch (e) {
-    let reason = "この開き方（アプリ内ブラウザなど）では、保存が使えないことがあるよ";
+    let reason = "この開き方では、保存が できない みたい";
     if (e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014)) {
-      reason = "保存できる容量がいっぱいみたい";
+      reason = "いっぱいで 入らない みたい";
     } else if (e && (e.name === "SecurityError" || e.code === 18)) {
-      reason = "ブラウザの設定で保存が止められているみたい";
+      reason = "設定で 保存が 止まっている みたい";
     }
     return { ok: false, reason };
   }
@@ -1469,12 +1474,12 @@ $("saveBtn").addEventListener("click", async () => {
   const st = storageStatus();
   if (!st.ok) {
     updateHashQuiet();
-    showSheet("保存できなかった", st.reason + "。代わりに、この空の共有リンクを残しておけば、開いて続きから遊べるよ。", location.href);
+    showSheet("保存できなかった", st.reason + "。かわりに、このリンクを残しておけば、開いて また遊べるよ。", location.href);
     return;
   }
   const input = await askName({
     title: "空に名前をつけてね",
-    msg: "本棚にこの名前で並ぶよ。",
+    msg: "本棚に この名前で 並ぶよ。",
     okText: "保存する",
     initial: currentSkyName || sceneName
   });
@@ -1490,10 +1495,10 @@ $("saveBtn").addEventListener("click", async () => {
     src: "mine"
   });
   if (saveCollection(list.slice(0, 60))) {
-    toast("棚に保存したよ");
+    toast("棚に 入れたよ");
   } else {
     updateHashQuiet();
-    showSheet("保存できなかった", "保存に失敗しちゃった。代わりに、この空の共有リンクを残しておけば、開いて続きから遊べるよ。", location.href);
+    showSheet("保存できなかった", "うまく保存できなかった。かわりに、このリンクを残しておけば、開いて また遊べるよ。", location.href);
   }
 });
 /* 棚のエントリは共有リンク（#sky=...）として持つ。旧形式（code）も開ける */
@@ -1513,7 +1518,7 @@ function renderShelf() {
   $("tabGot").classList.toggle("active", shelfTab === "got");
   const st = storageStatus();
   if (!st.ok) {
-    wrap.innerHTML = `<p style="text-align:center;padding:18px 0">保存が使えない開き方みたい。<br>${st.reason}。<br>空を残したい時は「共有」のリンクを使ってね。</p>`;
+    wrap.innerHTML = `<p style="text-align:center;padding:18px 0">この開き方では 保存が できないよ。<br>${st.reason}。<br>空を残したい時は「共有」のリンクを使ってね。</p>`;
     return;
   }
   const list = loadCollection();
@@ -1521,8 +1526,8 @@ function renderShelf() {
   list.forEach((item, idx) => { if (entrySrc(item) === shelfTab) rows.push({ item, idx }); });
   if (!rows.length) {
     wrap.innerHTML = shelfTab === "mine"
-      ? `<p style="text-align:center;padding:18px 0">まだ自分の空がないよ。保存ボタンで置いていける。</p>`
-      : `<p style="text-align:center;padding:18px 0">まだもらった空がないよ。<br>共有リンクで開いた空は「追加」で置けるよ。</p>`;
+      ? `<p style="text-align:center;padding:18px 0">まだ 空が ないよ。<br>「保存」を押すと、ここに 並んでいくよ。</p>`
+      : `<p style="text-align:center;padding:18px 0">まだ もらった空が ないよ。<br>リンクで開いた空は「追加」で ここに 入るよ。</p>`;
     return;
   }
   rows.forEach(({ item, idx }) => {
@@ -1536,10 +1541,23 @@ function renderShelf() {
       <div class="thumb ${item.scene}">${item.scene === "night" ? "☾" : "☀"}</div>
       <div class="meta">
         <div class="name"></div>
-        <div class="sub">${item.scene === "night" ? "夜" : "朝"}・物 ${count}こ・${dateStr}</div>
+        <div class="sub">${item.scene === "night" ? "夜" : "朝"}・絵 ${count}こ・${dateStr}</div>
       </div>
+      <button class="cpy" type="button" aria-label="共有リンクをコピー">🔗コピー</button>
       <button class="del" type="button" aria-label="消す">✕</button>`;
     row.querySelector(".name").textContent = item.name;
+    row.querySelector(".cpy").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const code = entryCode(item);
+      if (!code) { toast("リンクが作れなかった…"); return; }
+      const url = location.href.split("#")[0] + "#sky=" + code;
+      if (await copyText(url)) {
+        toast("リンクをコピーしたよ");
+      } else {
+        /* コピーできない開き方では、リンク表示シートに落とす（長押しでコピーできる） */
+        showSheet("共有リンク", "コピーできなかったから、リンクを ここに 出したよ。長押しで コピーしてね。", url);
+      }
+    });
     row.addEventListener("click", () => {
       const sky = decodeSky(entryCode(item));
       if (sky) { applySky(sky); updateHashQuiet(); }
@@ -1567,7 +1585,7 @@ $("addBtn").addEventListener("click", async () => {
   const sceneName = state.scene === "night" ? "夜の空" : "朝の空";
   const st = storageStatus();
   if (!st.ok) {
-    showSheet("追加できなかった", st.reason + "。この空の共有リンクは、いま開いているアドレスそのものだよ。", location.href);
+    showSheet("追加できなかった", st.reason + "。この空は、いまのリンクで そのまま開けるよ。", location.href);
     return;
   }
   const code = encodeSky();
@@ -1583,7 +1601,7 @@ $("addBtn").addEventListener("click", async () => {
   if (!name) {
     const input = await askName({
       title: "もらった空に名前をつけてね",
-      msg: "本棚のもらった空に、この名前で並ぶよ。",
+      msg: "本棚の「もらった空」に この名前で 並ぶよ。",
       okText: "追加する",
       initial: sceneName
     });
@@ -1599,9 +1617,9 @@ $("addBtn").addEventListener("click", async () => {
   });
   if (saveCollection(list.slice(0, 60))) {
     receivedPending = false; syncAddBtn();
-    toast("本棚に追加したよ");
+    toast("本棚に 入れたよ");
   } else {
-    showSheet("追加できなかった", "保存に失敗しちゃった。この空の共有リンクは、いま開いているアドレスそのものだよ。", location.href);
+    showSheet("追加できなかった", "うまく入らなかった。この空は、いまのリンクで そのまま開けるよ。", location.href);
   }
 });
 $("shelf").addEventListener("click", (e) => { if (e.target === $("shelf")) $("shelf").classList.remove("open"); });
@@ -1617,7 +1635,7 @@ function openPastedSky() {
   const code = extractSkyCode($("pasteInput").value);
   const sky = code ? decodeSky(code) : null;
   if (!sky) {
-    $("pasteMsg").textContent = "開けなかった…リンクかコードを確認してね。";
+    $("pasteMsg").textContent = "開けなかった… リンクが合っているか 見てね。";
     return;
   }
   $("pasteMsg").textContent = "";
