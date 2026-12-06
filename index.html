@@ -269,6 +269,15 @@
   .next { border-top-color: rgba(196,141,255,.3); }
   .telop { background: rgba(36,26,70,.55); border: 1px solid rgba(196,141,255,.25); border-radius: 10px; padding: 6px 12px; }
   .links a { background: rgba(36,26,70,.8); border-color: rgba(196,141,255,.32); }
+  .links { gap: 12px; padding-top: 12px; }
+  .links a.iconlink { width: 58px; border: 0; background: transparent; padding: 0; text-align: center; font-size: 11px; line-height: 1.35; }
+  .links .iconbox { width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 16px; display: grid; place-items: center; color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.28); }
+  .links .iconbox svg { width: 30px; height: 30px; }
+  .links .icon-zeta { background: #17151c; font-size: 29px; font-weight: 700; line-height: 1; }
+  .links .icon-chacha { background: #7656c9; font-size: 17px; font-weight: 700; line-height: 1; }
+  .links .icon-terapuritta { background: linear-gradient(135deg, #6f5fa8, #c65d8f); }
+  .links .icon-x { background: #17151c; font-size: 27px; font-weight: 700; line-height: 1; }
+  .links .icon-instagram { background: linear-gradient(135deg, #7b61b8, #c65d8f 55%, #d99a68); }
   .herocat { margin-top: -56px; }
   .band { margin-top: 26px; }
   .band img { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%); mask-image: linear-gradient(to bottom, transparent 0, #000 30%); }
@@ -476,11 +485,11 @@
       </div>
     </div>
     <div class="links">
-      <a href="https://zeta-ai.io/@to_0kara?share_id=x20chryx3h">zeta</a>
-      <a href="https://chacha-ai.io/ja/characters/d1bc68ab-68a2-4c95-82fb-d8e624038188">チャチャ</a>
-      <a href="https://muse.ai/s/sns-2-exn6xbxqdxmfsfxc/B0zzrjT_Kd-Kt0fTYF5HeSRFGA3pkPDhtgf9XGhvwXo">てらぷりったー</a>
-      <a href="https://x.com/to_0kara">X</a>
-      <a href="https://www.instagram.com/to_0kara/">Instagram</a>
+      <a class="iconlink" href="https://zeta-ai.io/@to_0kara?share_id=x20chryx3h" aria-label="zeta" title="zeta"><span class="iconbox icon-zeta" aria-hidden="true">z</span>zeta</a>
+      <a class="iconlink" href="https://chacha-ai.io/ja/characters/d1bc68ab-68a2-4c95-82fb-d8e624038188" aria-label="チャチャ" title="チャチャ"><span class="iconbox icon-chacha" aria-hidden="true">Cha</span>チャチャ</a>
+      <a class="iconlink" href="https://muse.ai/s/sns-2-exn6xbxqdxmfsfxc/B0zzrjT_Kd-Kt0fTYF5HeSRFGA3pkPDhtgf9XGhvwXo" aria-label="てらぷりったー" title="てらぷりったー"><span class="iconbox icon-terapuritta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg></span>てらぷり</a>
+      <a class="iconlink" href="https://x.com/to_0kara" aria-label="X" title="X"><span class="iconbox icon-x" aria-hidden="true">X</span>X</a>
+      <a class="iconlink" href="https://www.instagram.com/to_0kara/" aria-label="Instagram" title="Instagram"><span class="iconbox icon-instagram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></span>インスタ</a>
     </div>
     
   </section>
